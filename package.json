@@ -1,0 +1,35 @@
+{
+  "name": "simple-webview-browser",
+  "productName": "Simple WebView",
+  "version": "1.0.0",
+  "description": "Simple WebView browser",
+  "main": "src/main.js",
+  "author": "Jaber",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.jaber.simplewebview",
+    "productName": "Simple WebView",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Simple WebView"
+    },
+    "artifactName": "SimpleWebView-Setup-${version}.${ext}"
+  }
+}

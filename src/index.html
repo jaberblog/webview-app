@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Simple WebView</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: Tahoma, Segoe UI, sans-serif; background: #f1f3f4; }
+  body { display: flex; flex-direction: column; }
+  #bar {
+    display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+    background: #fff; border-bottom: 1px solid #dadce0; direction: ltr;
+  }
+  .btn {
+    width: 36px; height: 36px; border: none; border-radius: 50%;
+    background: transparent; font-size: 20px; cursor: pointer; color: #3c4043;
+  }
+  .btn:hover:not(:disabled) { background: #e8eaed; }
+  .btn:disabled { color: #bdc1c6; cursor: default; }
+  #url {
+    flex: 1; height: 36px; border: 1px solid #dadce0; border-radius: 18px;
+    padding: 0 14px; font-size: 14px; outline: none; direction: ltr; background: #f1f3f4;
+  }
+  #url:focus { background: #fff; border-color: #1a73e8; }
+  #progress { height: 3px; background: transparent; }
+  #progress.on { background: linear-gradient(90deg, #1a73e8, #8ab4f8); animation: load 1.2s infinite; }
+  @keyframes load { 0% { opacity: .3 } 50% { opacity: 1 } 100% { opacity: .3 } }
+  #wrap { flex: 1; position: relative; }
+  webview { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #error {
+    display: none; position: absolute; inset: 0; background: #fff; z-index: 5;
+    align-items: center; justify-content: center; text-align: center; padding: 20px;
+  }
+  #error.show { display: flex; }
+  #error h2 { margin: 0 0 8px; color: #d93025; }
+  #error p { color: #5f6368; direction: ltr; }
+  #error button { margin-top: 12px; padding: 8px 20px; border: none; border-radius: 6px; background: #1a73e8; color: #fff; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <button class="btn" id="back" title="بازگشت" disabled>&#8592;</button>
+    <button class="btn" id="forward" title="جلو" disabled>&#8594;</button>
+    <button class="btn" id="reload" title="بارگذاری مجدد">&#10227;</button>
+    <button class="btn" id="home" title="صفحه اصلی">&#8962;</button>
+    <input id="url" type="text" spellcheck="false" placeholder="Search Google or type a URL">
+  </div>
+  <div id="progress"></div>
+  <div id="wrap">
+    <webview id="view" src="https://google.com" allowpopups></webview>
+    <div id="error">
+      <div>
+        <h2>صفحه باز نشد</h2>
+        <p id="errtext"></p>
+        <button id="retry">تلاش دوباره</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const HOME = 'https://google.com';
+  const view = document.getElementById('view');
+  const url = document.getElementById('url');
+  const back = document.getElementById('back');
+  const forward = document.getElementById('forward');
+  const progress = document.getElementById('progress');
+  const errBox = document.getElementById('error');
+  const errText = document.getElementById('errtext');
+
+  function updateNav() {
+    try {
+      back.disabled = !view.canGoBack();
+      forward.disabled = !view.canGoForward();
+    } catch (e) {}
+  }
+
+  function go(text) {
+    text = text.trim();
+    if (!text) return;
+    let target;
+    if (/^https?:\/\//i.test(text)) target = text;
+    else if (/^[^\s]+\.[^\s]{2,}$/.test(text)) target = 'https://' + text;
+    else target = 'https://www.google.com/search?q=' + encodeURIComponent(text);
+    errBox.classList.remove('show');
+    view.loadURL(target);
+  }
+
+  back.onclick = () => { if (view.canGoBack()) view.goBack(); };
+  forward.onclick = () => { if (view.canGoForward()) view.goForward(); };
+  document.getElementById('reload').onclick = () => { errBox.classList.remove('show'); view.reload(); };
+  document.getElementById('home').onclick = () => go(HOME);
+  document.getElementById('retry').onclick = () => { errBox.classList.remove('show'); view.reload(); };
+  url.addEventListener('keydown', e => { if (e.key === 'Enter') go(url.value); });
+  url.addEventListener('focus', () => url.select());
+
+  // Keyboard: Alt+Left / Alt+Right / F5 / Ctrl+L
+  window.addEventListener('keydown', e => {
+    if (e.altKey && e.key === 'ArrowLeft') back.click();
+    if (e.altKey && e.key === 'ArrowRight') forward.click();
+    if (e.key === 'F5') document.getElementById('reload').click();
+    if (e.ctrlKey && e.key.toLowerCase() === 'l') { url.focus(); }
+  });
+
+  view.addEventListener('did-start-loading', () => progress.classList.add('on'));
+  view.addEventListener('did-stop-loading', () => { progress.classList.remove('on'); updateNav(); });
+  view.addEventListener('did-navigate', e => { url.value = e.url; updateNav(); });
+  view.addEventListener('did-navigate-in-page', e => { if (e.isMainFrame) { url.value = e.url; updateNav(); } });
+  view.addEventListener('page-title-updated', e => { document.title = e.title + ' - Simple WebView'; });
+  view.addEventListener('did-fail-load', e => {
+    // -3 = aborted (normal when navigating quickly)
+    if (e.isMainFrame && e.errorCode !== -3) {
+      errText.textContent = e.errorDescription + ' (' + e.errorCode + ') — ' + e.validatedURL;
+      errBox.classList.add('show');
+    }
+  });
+</script>
+</body>
+</html>
